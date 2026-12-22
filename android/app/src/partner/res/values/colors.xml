@@ -1,0 +1,4 @@
+<resources>
+    <!-- Partner app icon: dark background so it is easy to tell apart from the customer app -->
+    <color name="launcher_bg">#14181A</color>
+</resources>

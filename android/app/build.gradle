@@ -50,6 +50,9 @@ react {
     //   The list of flags to pass to the Hermes compiler. By default is "-O", "-output-source-map"
     // hermesFlags = ["-O", "-output-source-map"]
 
+    //   Two apps (product flavors) -> list every debuggable variant so debug builds load JS from Metro.
+    debuggableVariants = ["customerDebug", "partnerDebug", "customerDebugOptimized", "partnerDebugOptimized"]
+
     /* Autolinking */
     autolinkLibrariesWithApp()
 }
@@ -84,6 +87,28 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0"
+    }
+    buildFeatures {
+        buildConfig true
+    }
+    /**
+     * Two apps from one codebase:
+     *   customer -> "AnniGo"         (com.annigo)          customers order here
+     *   partner  -> "AnniGo Partner" (com.annigo.partner)  vendors, delivery partners, admin
+     * MAIN_COMPONENT = the JS component registered in index.js.
+     */
+    flavorDimensions "app"
+    productFlavors {
+        customer {
+            dimension "app"
+            applicationId "com.annigo"
+            buildConfigField "String", "MAIN_COMPONENT", '"AnniGo"'
+        }
+        partner {
+            dimension "app"
+            applicationId "com.annigo.partner"
+            buildConfigField "String", "MAIN_COMPONENT", '"AnniGoPartner"'
+        }
     }
     signingConfigs {
         debug {

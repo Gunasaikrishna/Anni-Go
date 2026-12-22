@@ -1,5 +1,6 @@
 package com.annigo
 
+import android.os.Bundle
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultReactActivityDelegate
@@ -10,7 +11,12 @@ class MainActivity : ReactActivity() {
    * Returns the name of the main component registered from JavaScript. This is used to schedule
    * rendering of the component.
    */
-  override fun getMainComponentName(): String = "AnniGo"
+  override fun getMainComponentName(): String = BuildConfig.MAIN_COMPONENT // "AnniGo" or "AnniGoPartner"
+
+  // react-native-screens: do not restore fragments after process death (prevents crash on resume)
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(null)
+  }
 
   /**
    * Returns the instance of the [ReactActivityDelegate].

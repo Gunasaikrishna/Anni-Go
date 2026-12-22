@@ -1,0 +1,457 @@
+================================================================================
+ AnniGo - Release History
+ "Everything you need. Just go Anni Go."
+================================================================================
+
+
+--------------------------------------------------------------------------------
+ v1.1 - App split: AnniGo (customers) + AnniGo Partner (vendors & riders)
+ Date: 22 Dec 2026
+--------------------------------------------------------------------------------
+
+WHAT CHANGED
+  - The single app is now TWO apps, built from the same folder/codebase:
+
+      App              Package              Users
+      ---------------  -------------------  ---------------------------------
+      AnniGo           com.annigo           Customers only (order placing)
+      AnniGo Partner   com.annigo.partner   Vendors (store partners),
+                                            Delivery boys (riders), Admin
+
+  - Only the UI is separated. Screens and flows are the same as v1.0.
+  - AnniGo opens with the customer welcome: "Continue with mobile number".
+    The partner / rider / admin login options are removed from it.
+  - AnniGo Partner opens with its own welcome screen ("PARTNER APP"):
+      Store partner    -> Login / Register store
+      Delivery partner -> Login / Join as rider
+      Admin login      (small link at the bottom)
+  - The Partner app has a "PARTNER APP" badge on its splash screen and a
+    dark icon background, so the two apps are easy to tell apart.
+  - Both apps can be installed on the same phone at the same time.
+  - Logins are the same as v1.0 (see SAMPLE LOGIN DETAILS below):
+      AnniGo         -> customer: any mobile number, OTP 1234
+      AnniGo Partner -> VEN1001/VEN1002/VEN1003 or RID2001 (pwd 123456),
+                        admin / admin123
+
+IMPORTANT - UNTIL THE BACKEND IS CONNECTED
+  - Each app keeps its own sample data on the phone. An order placed in
+    AnniGo does NOT reach AnniGo Partner yet. This starts working once both
+    apps call the same backend APIs (no screen changes needed).
+  - To test now:
+      AnniGo:         place an order, then Account > "Demo autopilot" ON
+                      to see it move through every step to Delivered.
+      AnniGo Partner: Vendor VEN1001 > sample order AG10031 > Accept >
+                      Packing completed > Rider RID2001 (go Online) >
+                      Accept > Picked up > enter the Demo OTP > Delivered.
+
+HOW TO BUILD
+  See "COMMANDS" below for every command, one by one.
+
+
+================================================================================
+ COMMANDS (copy and paste - run from the project folder unless it says
+ "cd android")
+================================================================================
+
+  Project folder:  /Users/saikrishna/AnniGo
+
+  App names / packages
+    AnniGo          (customer)  -> com.annigo          (flavor: customer)
+    AnniGo Partner  (partner)   -> com.annigo.partner  (flavor: partner)
+
+
+ 1) FIRST TIME SETUP
+ -------------------
+    npm install
+
+
+ 2) CLEAN
+ --------
+    Clean Android build:
+      cd android
+      ./gradlew clean
+      cd ..
+
+    Clean Metro (JS) cache - start Metro with reset:
+      npm start -- --reset-cache
+
+    Full clean (if build acts strange):
+      cd android
+      ./gradlew clean
+      cd ..
+      rm -rf node_modules
+      npm install
+      npm start -- --reset-cache
+
+
+ 3) START METRO (needed for DEBUG apps only)
+ -------------------------------------------
+    npm start
+
+    (Keep this terminal open. Run the app commands below in a NEW terminal.)
+    Real phone on USB - connect Metro to the phone:
+      adb reverse tcp:8081 tcp:8081
+
+
+ 4) RUN APPS IN DEBUG (with Metro, live reload)
+ ----------------------------------------------
+    AnniGo (customer):
+      npm run android
+
+    AnniGo Partner (vendors / delivery boys / admin):
+      npm run android:partner
+
+    Same, without npm scripts:
+      npx react-native run-android --mode customerDebug --appId com.annigo
+      npx react-native run-android --mode partnerDebug --appId com.annigo.partner
+
+
+ 5) BUILD DEBUG APKs (need Metro running to open)
+ ------------------------------------------------
+    cd android
+
+    AnniGo (customer):
+      ./gradlew assembleCustomerDebug
+
+    AnniGo Partner:
+      ./gradlew assemblePartnerDebug
+
+    cd ..
+
+    Output:
+      android/app/build/outputs/apk/customer/debug/app-customer-debug.apk
+      android/app/build/outputs/apk/partner/debug/app-partner-debug.apk
+
+
+ 6) BUILD RELEASE APKs (no Metro needed - share / install on any phone)
+ ----------------------------------------------------------------------
+    cd android
+
+    AnniGo (customer) only:
+      ./gradlew assembleCustomerRelease
+
+    AnniGo Partner only:
+      ./gradlew assemblePartnerRelease
+
+    Both apps in one go:
+      ./gradlew assembleCustomerRelease assemblePartnerRelease
+
+    cd ..
+
+    Or from the project folder (both apps):
+      npm run build:apks
+
+    Output:
+      android/app/build/outputs/apk/customer/release/app-customer-release.apk
+      android/app/build/outputs/apk/partner/release/app-partner-release.apk
+
+    Note: release is signed with the DEBUG key for now. Before uploading to
+    Play Store, create your own keystore (reactnative.dev/docs/signed-apk-android).
+
+
+ 7) BUILD PLAY STORE BUNDLES (.aab)
+ ----------------------------------
+    cd android
+
+    AnniGo (customer):
+      ./gradlew bundleCustomerRelease
+
+    AnniGo Partner:
+      ./gradlew bundlePartnerRelease
+
+    cd ..
+
+    Output:
+      android/app/build/outputs/bundle/customerRelease/app-customer-release.aab
+      android/app/build/outputs/bundle/partnerRelease/app-partner-release.aab
+
+
+ 8) INSTALL APK ON PHONE / EMULATOR
+ ----------------------------------
+    Check device is connected:
+      adb devices
+
+    AnniGo (customer):
+      adb install -r android/app/build/outputs/apk/customer/release/app-customer-release.apk
+
+    AnniGo Partner:
+      adb install -r android/app/build/outputs/apk/partner/release/app-partner-release.apk
+
+
+ 9) OPEN THE APP FROM TERMINAL
+ -----------------------------
+    AnniGo (customer):
+      adb shell am start -n com.annigo/com.annigo.MainActivity
+
+    AnniGo Partner:
+      adb shell am start -n com.annigo.partner/com.annigo.MainActivity
+
+
+ 10) STOP / CLEAR DATA / UNINSTALL
+ ---------------------------------
+    Force stop:
+      adb shell am force-stop com.annigo
+      adb shell am force-stop com.annigo.partner
+
+    Clear app data (logs out + resets sample data):
+      adb shell pm clear com.annigo
+      adb shell pm clear com.annigo.partner
+
+    Uninstall:
+      adb uninstall com.annigo
+      adb uninstall com.annigo.partner
+
+
+ 11) LOGS (when something crashes)
+ ---------------------------------
+    JS + app logs:
+      npx react-native log-android
+
+    Crash log only:
+      adb logcat -b crash
+
+
+ 12) CODE CHECKS (before every release)
+ --------------------------------------
+    Type check:
+      npx tsc --noEmit
+
+    Lint:
+      npm run lint
+
+
+--------------------------------------------------------------------------------
+ v1.0 (versionCode 1) - First UI release (demo build, sample data)
+ Date: 22 Dec 2026
+--------------------------------------------------------------------------------
+
+WHAT THIS RELEASE IS
+  - One Android app for 4 types of users: Customer, Vendor (store),
+    Delivery Partner (rider) and Admin. (Split into 2 apps in v1.1.)
+  - Complete UI and app flow. All data is SAMPLE data stored on the phone.
+    No backend yet - APIs will be connected to these screens later.
+  - Login is remembered. Once logged in, the user is not asked to log in
+    again until they log out, uninstall the app, or clear its data.
+    (Redux Toolkit + redux-persist)
+  - Razorpay payment, Google Maps tracking and in-app calling are MOCK
+    screens for now (real SDKs + keys to be added).
+
+
+================================================================================
+ SAMPLE LOGIN DETAILS (demo build only)
+================================================================================
+
+  Role              Login ID                    Password / OTP
+  ----------------  --------------------------  -------------------------
+  Customer          Any 10-digit mobile number  OTP: 1234
+  Vendor - Food     VEN1001 (Spice Route Biryani)     123456
+  Vendor - Grocery  VEN1002 (FreshMart Supermarket)   123456
+  Vendor - Fashion  VEN1003 (Trendz Fashion Hub)      123456
+  Other vendors     VEN1004 to VEN1014              123456
+  Rider             RID2001 (Ravi Kumar)              123456
+  Admin             admin                             admin123
+
+  Notes:
+  - A NEW vendor or rider who registers in the app gets their own ID and
+    the password they created. They cannot log in until Admin approves
+    them (Admin > Partners > Approve).
+  - RID2006 is a sample "pending" rider, to show the approval step.
+  - To switch user type: Profile > Logout, then log in with another role.
+
+
+================================================================================
+ HOW THE APP WORKS - FLOW FOR EACH USER TYPE
+================================================================================
+
+1) CUSTOMER
+-----------
+  Login:  Welcome > "Continue with mobile number" > enter number >
+          enter OTP > enter your name (first time only) > Home.
+
+  Flow:
+  a. Home shows 3 sections: FOOD (restaurants), GROCERY, FASHION.
+     Each shows nearby stores with rating, time and distance.
+  b. Open a store > ADD items > "View cart".
+  c. Cart shows the bill: item total + delivery fee + platform fee.
+     Choose delivery address and payment:
+       - Pay online (Razorpay - mock screen for now)
+       - Cash on delivery (COD, up to Rs 2000)
+  d. Place order > Order Tracking screen opens:
+       Order placed > Confirmed > Packed > Rider assigned >
+       Out for delivery > Delivered
+     Shows delivery OTP, map with rider, rider name/vehicle,
+     and an in-app CALL button (phone numbers stay hidden).
+  e. Give the delivery OTP to the rider at the door.
+  f. After delivery: rate the order (store + rider).
+  g. Orders tab: Active orders and Past (old) orders.
+  h. Account tab: profile, saved addresses, logout.
+
+
+2) VENDOR (STORE PARTNER)
+-------------------------
+  Register: Welcome > "Register store" > fill store details, category
+            (Restaurant / Grocery / Fashion), documents, bank and password
+            > you get a Vendor ID > wait for Admin approval.
+  Login:    Welcome > Store partner "Login" > Vendor ID + password.
+
+  Flow:
+  a. Vendor sees ONLY their own store's orders.
+  b. New order arrives > ACCEPT (or reject).
+  c. Prepare / pack the order > tap "PACKING COMPLETED".
+  d. The app alerts nearby ONLINE riders automatically:
+       - Rider 1 gets the offer. If they DECLINE or don't answer in
+         30 seconds, it goes to the next nearest rider automatically.
+       - If no rider is free, it retries every 15 seconds.
+  e. When a rider accepts: the order shows the rider's details,
+     a live map, and a CALL button.
+  f. Rider picks up > "Out for delivery" > Delivered.
+  g. Other tabs: Menu/Catalog (add/edit items, prices, in stock),
+     Earnings (weekly payout), Profile.
+  Vendor sets their OWN price. AnniGo adds its margin on top.
+
+
+3) DELIVERY PARTNER (RIDER)
+---------------------------
+  Register: Welcome > "Become a rider" > personal details, vehicle,
+            driving licence, Aadhaar, UPI and password > you get a
+            Rider ID > wait for Admin approval.
+  Login:    Welcome > Delivery partner "Login" > Rider ID + password.
+
+  Flow:
+  a. Turn the ONLINE / OFFLINE switch. Orders come only when ONLINE.
+  b. A new order pop-up shows: store, drop area, distance and your earning.
+     ACCEPT or DECLINE (decline = order goes to another rider).
+  c. Delivery steps: go to store > "Picked up" > go to customer >
+     enter customer's OTP > if COD, collect cash > "Delivered".
+  d. Home shows today's deliveries and earnings. History shows all
+     previous deliveries and the total count.
+  e. WALLET:
+       - Earnings per delivery + incentives.
+       - COD cash collected is shown as "cash in hand" (due to company).
+       - Pay dues: scan the company UPI QR code, OR let it be deducted
+         from the wallet.
+       - Weekly payout to the rider's bank.
+
+
+4) ADMIN
+--------
+  Login:  Welcome > "Admin login" > admin / admin123.
+
+  Flow:
+  a. Dashboard: today's orders, GMV, profit, live orders, orders by area,
+     7-day chart and a "needs attention" list.
+  b. Orders: all orders with filters (pending / completed / cancelled),
+     full order detail and rider/vendor info.
+  c. Partners: all vendors and riders. Approve / block. Per rider:
+     completed and pending orders, online status.
+  d. Finance: Profit & Loss (revenue, rider payouts, Razorpay fees,
+     discounts, other costs, net profit), payments.
+  e. Payouts: weekly settlement to vendors and riders.
+  f. Pricing settings: change margin, delivery fee, platform fee,
+     rider pay, free-delivery limit, COD limit.
+
+
+================================================================================
+ PRICING (launch plan - kept lower than big apps, can increase later)
+================================================================================
+  - Vendor price + 8% AnniGo margin (shown to customer as item price)
+  - Delivery fee: Rs 25 up to 2 km, + Rs 6 per extra km
+  - FREE delivery above Rs 499
+  - Platform fee: Rs 3 per order
+  - Rider pay: Rs 20 + Rs 5 per km
+  - Razorpay fee (approx 2%) on online payments is paid by AnniGo
+  - COD allowed up to Rs 2000
+
+  Example seen in app (1 Chicken Dum Biryani, 1.8 km):
+    Item Rs 238 (vendor price Rs 220 + 8%) + delivery Rs 25
+    + platform fee Rs 3  =  Customer pays Rs 266
+
+
+================================================================================
+ WHO GETS HOW MUCH - PER ORDER MONEY SPLIT
+================================================================================
+
+  Example 1: Chicken Dum Biryani, restaurant price Rs 220, distance 1.8 km
+  ----------------------------------------------------------------------
+                            Cash on delivery     Online (Razorpay)
+    Customer pays           Rs 266               Rs 266
+    Restaurant gets         Rs 220               Rs 220
+    Delivery boy gets       Rs 29                Rs 29
+    Razorpay fee (2%)       Rs 0                 Rs 5.32
+    AnniGo (company) gets   Rs 17                Rs 11.68
+
+  How the customer's Rs 266 is made up:
+    Restaurant price                     Rs 220  -> Restaurant
+    AnniGo 8% margin on item             Rs 18   -> AnniGo (menu shows Rs 238)
+    Delivery fee                         Rs 25   -> AnniGo (pays rider from it)
+    Platform fee                         Rs 3    -> AnniGo
+
+  AnniGo profit = 18 margin + 25 delivery + 3 platform - 29 rider pay
+                = Rs 17   (minus Rs 5.32 Razorpay fee if paid online)
+  Rider pay     = Rs 20 base + 1.8 km x Rs 5 = Rs 29
+  (Delivery fee alone does not cover rider pay - the 8% margin covers it.)
+
+
+  Example 2: Biryani, restaurant price Rs 150, within 2 km
+  --------------------------------------------------------
+                            Cash on delivery     Online (Razorpay)
+    Customer pays           Rs 190               Rs 190
+                            (162 + 25 + 3)
+    Restaurant gets         Rs 150               Rs 150
+    Delivery boy gets       Rs 30                Rs 30
+    Razorpay fee (2%)       Rs 0                 Rs 3.80
+    AnniGo (company) gets   Rs 10                Rs 6.20
+
+
+  Example 3: 3 x Chicken Dum Biryani (Rs 714, FREE delivery above Rs 499)
+  ----------------------------------------------------------------------
+    Customer pays Rs 717 (714 + Rs 3 platform fee, no delivery fee)
+    Restaurant gets Rs 660, delivery boy Rs 29
+    AnniGo gets approx Rs 28 (COD) / approx Rs 13.66 (online)
+
+
+  How the money moves
+  -------------------
+  - Cash on delivery: delivery boy collects the full cash (Rs 266). He pays
+    it to the company by scanning the company UPI QR code, or it is
+    deducted from his wallet. His Rs 29 earning is added to his wallet.
+  - Online payment: the full Rs 266 comes to AnniGo's Razorpay account.
+  - Every week: AnniGo pays restaurants their share (Rs 220 here) and
+    delivery boys their earnings (weekly settlement).
+
+  Profit is kept low at launch so prices are cheaper than big apps.
+  To increase profit later (Admin > Pricing settings):
+  - raise the 8% margin or the Rs 3 platform fee, or
+  - start a restaurant commission (now 0%; big apps take 18-25%).
+    Example: 10% commission adds Rs 22 profit on the Rs 220 biryani.
+
+
+================================================================================
+ FULL TEST ON ONE PHONE
+================================================================================
+  1. Login as Customer > order from Spice Route Biryani > pay COD.
+  2. Logout > login as Vendor VEN1001 > Accept > Packing completed.
+  3. Logout > login as Rider RID2001 > go ONLINE > accept the offer >
+     Picked up > enter OTP from customer screen > Delivered.
+  4. Logout > login as Customer > rate the order.
+  5. Logout > login as Admin > see the order, rider and profit.
+
+  Shortcut: Customer > Account > "Demo autopilot" ON - the vendor and
+  rider steps happen automatically, so the whole flow runs from the
+  customer screen.
+  Customer > Account > "Reset demo data" brings all sample data back
+  to the start.
+
+
+================================================================================
+ PENDING / NEXT RELEASE
+================================================================================
+  - Build backend and connect APIs (src/services/api.ts, store/actions.ts).
+    Rider assignment logic to move to the server.
+  - Real Razorpay SDK + keys.
+  - Real Google Maps + live rider GPS.
+  - Free in-app voice calling (WebRTC) with hidden numbers.
+  - Push notifications (new order, rider offer, status updates).
+  - Replace the placeholder company UPI ID (annigo@ybl) with the real one.
+  - Enable ABI split / AAB to reduce APK size (approx 72 MB > approx 20 MB).
+  - Small UI polish: logo edge on Welcome screen, map label overlap.
